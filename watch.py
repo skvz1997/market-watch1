@@ -11,6 +11,12 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
+sys.path.insert(0, str(BASE))
+try:
+    import extras
+except Exception as _e:  # keep core watcher alive if extras is missing/broken
+    extras = None
+    print(f"[warn] extras unavailable: {_e}", file=sys.stderr)
 STATE = BASE / "state.json"
 DRY = "--dry-run" in sys.argv
 DIGEST = "--digest" in sys.argv
@@ -93,16 +99,24 @@ def llm_score(items, key):
     return {r["i"]: r for r in json.loads(txt[txt.index("["): txt.rindex("]") + 1])}
 
 
-def telegram(text):
+def telegram(text, url=None, title=None):
+    """Send to all chats. If url/title given, add Google Translate (Ukrainian) buttons."""
     tok = os.environ.get("TELEGRAM_BOT_TOKEN")
     chats = [c.strip() for c in os.environ.get("TELEGRAM_CHAT_ID", "").split(",") if c.strip()]
     if DRY or not tok or not chats:
-        print("---- (not sent) ----\n" + text[:500] + "\n")
+        print("---- (not sent) ----\n" + text[:500] + ("\n[кнопки: переклад]" if (url or title) else "") + "\n")
         return
+    row = []
+    if url and url.startswith("http"):
+        row.append({"text": "🌐 Стаття українською", "url": "https://translate.google.com/translate?sl=auto&tl=uk&u=" + urllib.parse.quote(url, safe="")})
+    if title:
+        row.append({"text": "🔤 Переклад тексту", "url": "https://translate.google.com/?sl=auto&tl=uk&op=translate&text=" + urllib.parse.quote(title[:1500])})
     for chat in chats:
+        payload = {"chat_id": chat, "text": text, "disable_web_page_preview": "true"}
+        if row:
+            payload["reply_markup"] = json.dumps({"inline_keyboard": [row]})
         try:
-            http(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode({
-                "chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode())
+            http(f"https://api.telegram.org/bot{tok}/sendMessage", urllib.parse.urlencode(payload).encode())
         except Exception as e:
             print(f"[warn] telegram {chat}: {e}", file=sys.stderr)
 
@@ -188,6 +202,9 @@ def main():
     load_env()
     if "--top" in sys.argv:
         send_top(); return
+    if "--brief" in sys.argv:
+        if extras: extras.morning_brief(telegram)
+        return
     cfg = json.loads((BASE / "sources.json").read_text())
     state = json.loads(STATE.read_text()) if STATE.exists() else {"seen": {}, "pending": []}
     first_run = not STATE.exists()
@@ -222,7 +239,7 @@ def main():
     thr = cfg["alert_threshold"]
     for it in sorted(cands, key=lambda x: -x["score"]):
         if it["score"] >= thr:
-            telegram(f"🔔 {it['score']}/10 · {it['source']}\n{it['title'][:300]}\n{it['why']}\n{it['url']}")
+            telegram(f"🔔 {it['score']}/10 · {it['source']}\n{it['title'][:300]}\n{it['why']}\n{it['url']}", url=it["url"], title=it["title"])
         elif it["score"] >= 5:
             state["pending"].append({k: it[k] for k in ("source", "title", "url", "score")})
 
@@ -233,6 +250,8 @@ def main():
 
     check_prices(cfg, state)
     check_polymarket(cfg, state)
+    if extras:
+        extras.run_checks(telegram, state)
 
     cutoff = time.time() - 7 * 86400
     state["seen"] = {k: v for k, v in seen.items() if v > cutoff}
