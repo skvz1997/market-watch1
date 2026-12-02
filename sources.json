@@ -1,0 +1,142 @@
+{
+  "feeds": [
+    {
+      "name": "Fed",
+      "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+      "weight": 3
+    },
+    {
+      "name": "SEC",
+      "url": "https://www.sec.gov/news/pressreleases.rss",
+      "weight": 3
+    },
+    {
+      "name": "Trump",
+      "url": "https://trumpstruth.org/feed",
+      "weight": 3
+    },
+    {
+      "name": "CoinDesk",
+      "url": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+      "weight": 1
+    },
+    {
+      "name": "The Block",
+      "url": "https://www.theblock.co/rss.xml",
+      "weight": 1
+    },
+    {
+      "name": "Cointelegraph",
+      "url": "https://cointelegraph.com/rss",
+      "weight": 1
+    },
+    {
+      "name": "CNBC",
+      "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114",
+      "weight": 1
+    },
+    {
+      "name": "MarketWatch",
+      "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+      "weight": 1
+    }
+  ],
+  "keywords": {
+    "high": [
+      "fomc",
+      "rate cut",
+      "rate hike",
+      "tariffs?",
+      "etf approv\\w*",
+      "approves? .{0,20}etf",
+      "hack(ed|s)?",
+      "exploit(ed)?",
+      "bankruptcy",
+      "emergency",
+      "sanctions?",
+      "strategic (bitcoin )?reserve",
+      "ban(s|ned)?",
+      "crash(es|ed)?",
+      "plunge[sd]?",
+      "liquidations?",
+      "halts?",
+      "default",
+      "recession",
+      "shutdown"
+    ],
+    "mid": [
+      "bitcoin",
+      "btc",
+      "ethereum",
+      "etf",
+      "powell",
+      "inflation",
+      "cpi",
+      "payrolls",
+      "jobs report",
+      "stablecoin",
+      "crypto",
+      "nvidia",
+      "saylor",
+      "binance",
+      "coinbase",
+      "lawsuit",
+      "earnings",
+      "merger",
+      "acquisition",
+      "treasury",
+      "interest rates?",
+      "record high",
+      "surge[sd]?"
+    ]
+  },
+  "alert_threshold": 7,
+  "trusted_bonus": 3,
+  "prices": {
+    "coins": {
+      "bitcoin": "BTC",
+      "ethereum": "ETH",
+      "solana": "SOL"
+    },
+    "move_pct": 3.0,
+    "window_min": 60,
+    "cooldown_min": 60
+  },
+  "polymarket": {
+    "min_volume24h": 50000,
+    "move_pts": 10,
+    "topics": [
+      "fed",
+      "rate",
+      "bitcoin",
+      "btc",
+      "ethereum",
+      "crypto",
+      "tariff",
+      "recession",
+      "inflation",
+      "etf",
+      "trump",
+      "shutdown",
+      "nvidia",
+      "stock"
+    ]
+  },
+  "top": {
+    "min_market_cap": 100000000,
+    "min_volume_24h": 10000000,
+    "exclude": [
+      "paxg",
+      "xaut",
+      "wbtc",
+      "weth",
+      "steth",
+      "wsteth",
+      "usdt",
+      "usdc",
+      "usde",
+      "dai",
+      "figr_heloc"
+    ]
+  }
+}
