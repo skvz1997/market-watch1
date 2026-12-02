@@ -1,0 +1,46 @@
+name: Market Watch
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'   # перевірка новин, цін і Polymarket
+    - cron: '0 7,19 * * *'   # дайджест 09:00 і 21:00 за Києвом (взимку)
+    - cron: '0 8,14 * * *'   # топ-10 криптовалют 10:00 і 16:00 за Києвом (взимку)
+  workflow_dispatch:
+
+concurrency:
+  group: market-watch
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore state
+        uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
+      - name: Run
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          case "$SCHEDULE" in
+            '0 7,19 * * *') ARG="--digest" ;;
+            '0 8,14 * * *') ARG="--top" ;;
+            *) ARG="" ;;
+          esac
+          python3 watch.py $ARG
+
+      - name: Save state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: state-${{ github.run_id }}
